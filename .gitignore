@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+config.env
+sessions.json
+*.log
+.DS_Store
+watch.json
+*.tmp
+status/
+.pytest_cache/
+watch.json.lock
+uploads/
+.superpowers/

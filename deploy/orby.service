@@ -1,0 +1,12 @@
+[Unit]
+Description=Orby Slack bridge (DM-only, drives herdr sessions)
+[Service]
+WorkingDirectory=%h/.orby
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.orby/.venv/bin/python3 %h/.orby/bot.py
+Restart=on-failure
+RestartSec=30
+MemoryMax=300M
+CPUQuota=25%
+[Install]
+WantedBy=default.target
