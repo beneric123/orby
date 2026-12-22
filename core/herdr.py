@@ -155,9 +155,13 @@ class Herdr:
     def run_claude(self, name: str, cwd: str, session_id: str, prompt: str,
                    labels: dict) -> Terminal:
         label_args = [a for k, v in labels.items() for a in ("--label", f"{k}={v}")]
+        # herdr starts programs with its own PATH, which may not have claude on it;
+        # a login shell gives the session the same environment as a hand-opened terminal.
+        shell = os.environ.get("SHELL")
+        claude = [shell, "-lic", 'exec claude "$@"', "claude"] if shell else ["claude"]
         try:
             self._hc("run", "--bg", "--keep", "--no-parent", "--name", name, "--cwd", cwd,
-                     *label_args, "--", "claude", "--session-id", session_id, "--name", name,
+                     *label_args, "--", *claude, "--session-id", session_id, "--name", name,
                      "--permission-mode", "auto", prompt)
         except HerdrTimeout as e:
             raise HerdrLaunchUncertain(str(e)) from e

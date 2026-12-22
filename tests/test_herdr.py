@@ -114,17 +114,28 @@ def test_blocked_kind_parsed(tmp_path):
     assert h.list()[1].state == "unknown"
 
 
-def test_run_claude_argv(tmp_path):
+def test_run_claude_argv(tmp_path, monkeypatch):
+    monkeypatch.setenv("SHELL", "/bin/zsh")
     h = _herdr(tmp_path, {"nm": _get("t9", 5, name="nm")})
     t = h.run_claude("nm", "/work", "uuid-1", "do $(it) -x", {"herdr.space": "sp1"})
     argv = h._run.calls[0]
     assert argv[:4] == ["hc", "run", "--bg", "--keep"]
     assert "--no-parent" in argv and "herdr.space=sp1" in argv
-    assert argv[argv.index("--") + 1] == "claude"
+    # through a login shell: herdr's own PATH may not have claude on it
+    i = argv.index("--")
+    assert argv[i + 1:i + 6] == ["/bin/zsh", "-lic", 'exec claude "$@"', "claude", "--session-id"]
     assert argv[argv.index("--session-id") + 1] == "uuid-1"
     assert argv[argv.index("--permission-mode") + 1] == "auto"
     assert argv[-1] == "do $(it) -x"
     assert t.address == "t9"
+
+
+def test_run_claude_without_shell_starts_claude_directly(tmp_path, monkeypatch):
+    monkeypatch.delenv("SHELL", raising=False)
+    h = _herdr(tmp_path, {"nm": _get("t9", 5, name="nm")})
+    h.run_claude("nm", "/work", "uuid-1", "p", {})
+    argv = h._run.calls[0]
+    assert argv[argv.index("--") + 1:][:2] == ["claude", "--session-id"]
 
 
 def test_other_commands(tmp_path):
